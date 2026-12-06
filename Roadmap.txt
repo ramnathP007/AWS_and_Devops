@@ -1,0 +1,93 @@
+AWS Cloud:
+==========
+-> EC2
+-> VPC
+-> S3
+-> LB,ACM and ASG
+-> EBS
+-> IAM
+-> CloudFront and WAF
+-> ECR, ECS and Fargate
+-> Notificationmontioringandlogging.txt
+-> RDS
+-> Route53
+-> Lambda
+-> APIGateway
+-> EKS
+-> DynamoDB
+-> AWSCodebuild
+-> Reactbridge
+
+Devops Tools:
+=============
+-> Git and Github
+-> Jenkins
+-> Terraform
+-> Docker
+-> Kubernetes
+-> Anisble
+-> Monitoring & Logging
+-> Linux
+-> Python and Bash scripting
+-> Maven
+-> Sonarqube
+-> Trivy
+-> Snyk
+-> ArgoCD
+-> Helm
+
+Devops Life Cycle:
+==================
+
+Plan:
+=====
+    - Jira
+    - Service Now
+
+Code:
+=====
+    - Git
+    - Git labs
+    - GitHub 
+    - Linux
+    - Python 
+    - Bash
+
+Build:
+======
+    - Maven
+    - Nexus
+    - Gradle
+
+Test:
+=====
+    - SonarQube
+    - Snyk
+    - Trivy	
+
+Release:
+========
+    - Jenkins
+    - Openstack
+
+Deploy:
+=======
+    - Docker
+    - Kubernetes
+    - AWS
+
+Operate:
+========
+    - Linux
+    - Docker
+    - Kubernetes
+    - Ansible
+    - Terraform
+    - chef
+    - puppet
+
+Monitor:
+========
+    - Promethus
+    - Grafana
+    - Graylog
