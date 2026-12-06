@@ -318,3 +318,175 @@ Dashboard for pipeline stages:
 ==============================
     -> Go to the manage Jenkins -> plugins -> Availabe plugins
     -> Search for stage and select the pipeline: Stage View plugin and install
+
+Difference bwt Scripted and Declarative Pipelines:
+==================================================
+Scripted:
+    -> Old way of script 
+    -> No default error handling
+Declarative:
+    -> Recent way of pipeline Syntax
+    -> We have default error handling
+
+
+Detailed into Declarative pipeline:
+===================================
+Error handling:
+===============
+    -> The Declarative pipeline has default error handling
+    -> We have post option for the error handling
+    -> post{
+            always {
+                echo "This will always run"
+            }
+            success{
+                echo "This runs when the test passed successfully"
+            }
+            failure{
+                echo "This runs when the test failed"
+            }
+    }
+
+    ->  This is an example for the post action outside the stages so that only it will check overall build status (Post is given for overall pipeline)
+            pipeline{
+                    agent any
+
+                    stages{
+                        stage('Hello){
+                            steps {
+                                echo "Command in Stage 1"
+                            }
+                        }
+                    }
+                    post{
+                        success{
+                            echo 'Test passed successfully'
+                        }
+                    }
+                }
+    
+    -> We can also include the post in each stage as well
+        - pipeline {
+            agent any
+            stages {
+                stage ("Dev"){
+                    steps {
+                        echo "This is a dev environment"
+                    }
+                }
+                stage ("test"){
+                    steps {
+                        echo "This is a dev environment"
+                    }
+                    post{                                  (This is a stage level Post)
+                        success{
+                            echo 'success in stage 2'
+                        }
+                        failure{
+                            echo 'failure in stage 2'
+                        }
+                    }
+                }
+                stage ("Prod"){
+                    steps {
+                        echo "This is a dev environment"
+                    }
+                }
+            }
+            post {                                  (This is a pipeline level Post)
+                success{
+                    echo 'Build passed'
+                }
+                failure{
+                    echo 'Build failed'
+                }
+            }
+        }
+
+    -> To run the next stage even after the previous stage fails then we need to use the groovy language function called catchError()
+        - pipeline {
+                agent any
+                stages {
+                    stage ("Dev"){
+                        steps {
+                            echo "This is a dev environment"
+                        }
+                    }
+                    stage ("test"){
+                        steps {
+                            catchError(buildResult: 'Failure' , stageResult: 'failure') {
+                                sh '/bin/false'
+                            }
+                        }
+                        post{                                  
+                            success{
+                                echo 'success in stage 2'
+                            }
+                            failure{
+                                echo 'failure in stage 2'
+                            }
+                        }
+                    }
+                    stage ("Prod"){
+                        steps {
+                            echo "This is a dev environment"
+                        }
+                    }
+                }
+                post {                                  
+                    success{
+                        echo 'Build passed'
+                    }
+                    failure{
+                        echo 'Build failed'
+                    }
+                }
+            }
+
+Environment variables:
+======================
+    -> We will use the environment block to declare the variables
+        -   environment {
+                key = value
+            }
+
+    ->  pipeline{
+            agent any
+
+            environment {
+                Name = "Ramnath"
+                Age = 27 or "27"
+                City = "Madurai" 
+            }
+
+            stages{
+                stage('stage1'){
+                    steps {
+                        echo "I am ${env.Name} of age ${env.Age} living in ${env.City}"
+                    }
+                }
+            }
+        }
+
+    -> To see the built-in variables in the Jenkins we can go and see in the mentioned url --> http://serverip:8080/env-vars.html
+        - pipeline{
+            agent any
+
+            environment {
+                Name = "Ramnath"
+                Age = 27 or "27"
+                City = "Madurai" 
+            }
+
+            stages{
+                stage('stage1'){
+                    steps {
+                        echo "I am ${env.Name} of age ${env.Age} living in ${env.City}"
+                        echo "The build number is ${env.BUILD_NUMBER}" --> Built in varible
+                    }
+                }
+            }
+        }
+
+Parameterized Trigger:
+======================
