@@ -1,0 +1,320 @@
+Jenkins:
+========
+    -> This is a Continuous Intergration tool (Jenkins can connect with various tools) and in AWS we have AWSCodebuild is there
+    -> Initially it was named as Hatsun
+    -> This is a open source and also we have enterprise edition (Paid version)
+    -> Code pushed -> Webhook triggered -> Jenkins download latest code -> Build code (Like compliling the code) -> Store in Artifactory server -> Deploy this in the server
+    -> This will work on the stages
+
+Installation:
+=============
+    -> We need Java before installing the Jenkins
+    -> Use the Jenkins official doc for the Jenkins Installation
+    -> After the installation of the Jenkins we can login the Jenkins using the http://localhost:8080 or using public ip:8080
+    -> For security the Jenkins has the inital password in the /var/libs/Jenkins/secrets/initaladminpassword
+    -> Use that password and you will go to Customise Jenkins page
+    -> We can either install the suggested plugins by the Jenkins community or select the plugins to install manually
+    -> There are about 2000+ plugins present in Jenkins
+    -> Once the suggested plugins have been installed then we may get the page to congifure the username,password,name,email id and give finish
+    -> Now our Jenkins installation is finished and we will get the Jenkins dashboard home page
+
+Simple Job Creation:
+====================
+    -> Click New item -> Freestyle project or click create Job
+    -> Give a name for the item (Job)
+    -> select Freestyle project and click okay
+    -> Now we will be moved to the configuration page and this will be varies when we install the multiple plugins
+    -> Starting we can create a simple shell exceution
+        - In the Build steps follow the below steps
+            > Click add steps -> select execute shell
+            > Under the execute shell
+                # Under command 
+                    * give a command to execute date
+                    * give save and we can run the build by using build now or in the dashboard we can give play button
+    -> Weather report is the aggregated report of last 5 builds
+        - Cloudy with Thunderstorm - last 5 or 4 build failed
+        - Cloudy with rain - last 3 build failed
+        - Cloudy - Last 2 build failed
+        - Cloudy with light sun - Last 1 build failed
+        - Full Sun - All build passed
+    -> We can also delete the job by clicking  the and give delete project
+
+Triggering Jobs:
+================
+    -> Create three Devproject (date cmd), Testproject (uptime cmd), Prodproject (pwd cmd)
+    -> Upstream and Downstream
+        - Devproject --> Testproject --> Prodproject
+        - The Downstream of Devproject is Testproject and the Upstream of Testproject is Devproject
+    -> Go to the Devproject and in the configure there will be post build action in that --> select build other project --> select Testproject --> Give save
+    -> Go to the Testproject and in the configure there will be post build action in that --> select build other project --> select Prodproject --> Give save
+    -> In the post action we can also set the build trigger action
+        - Trigger only if the build is stable
+        - Trigger even if the build is unstable
+        - Trigger even if the build fails
+    -> Types of trigger
+        - Manual trigger
+        - Upstream and Downstream trigger
+        - Periodic trigger (cronjob) (min,hour,day of the month, month, day of the week)
+            > * - any value
+            > , - value list separator
+            > - - range of value
+            > / - step og values
+            > @yearly    - (non-standard)
+            > @annually - (non-standard)
+            > @monthly - (non-standard)
+            > @weekly - (non-standard)
+            > @daily - (non-standard)
+            > @hourly - (non-standard) 
+            > @reboot - (non-standard)
+        - Remote url trigger (we will have a url with the given authentication token (TOKEN_NAME) which we have given while configuring) http://serverip:8080/job/jobname/build?token=TOKEN_NAME and when we hit the url the build will be triggered
+        - Webhook
+        - Poll SCM
+
+User Permission and User Management:
+====================================
+    -> We Can go to the Manage Jenkins
+    -> Under the security -> there will be a security option -> In that Authorisation
+        - Anyone can do anything 
+        - Legacy mode 
+        - Logged-in-users can do anything
+        - Matrix-based security
+        - Project-based Matrix Authorisation strategy
+    -> We can install the role based authentication plugins and we can see this in the Authorisation
+    -> Now in the Security option there will be manage and assign roles options
+    -> If we create a user in the user option we need to assign the Permission using this manage and assign roles option
+    -> To create a role go to the manage and assign role 
+        - In Manage roles
+        - Under Gobal roles
+            > Give a Role in the Role to add (Employee)
+            > You will get the role above under the Gobal roles and we can select the requires Permission (Gobal role is for all the Employee)
+            > Give add
+        - Under Item roles
+            > In the Item role we can create a sub role for a particular Department
+                - Role to add (Developer)
+                - Pattern (Dev.*) - This is given so that the role can access which project
+                - Give add
+        - Under Agent roles
+            > In the role to add we can create a sub role for a particular Department
+                - Role to add ()
+                - Pattern () - This is given so that the role can access which project
+                - Give add
+        - Give save now we will get a Role
+    -> Now we need to assign the role to the user we created
+    -> For that go to the assign role option
+        - Under Gobal roles
+            - Give add user and type the user name and give the Employee role
+        -Under item role
+            - Give the user name and select the Department they belongs to 
+        - Give save
+    
+Master and Slave in Jenkins:
+============================
+    -> This is also called as master and agent in Jenkins
+    -> Agent is used to run the jobs instead of running all the jobs in master
+    -> We need two Machines one Master and Slave
+    -> To master access the slave and we need java to be installed in the slave machine
+    -> Communication between computers 
+        - We have Two keys one is Public key (This is the lock) and one Public key (This is the key)
+        - This is used to connect securely
+        - The public key will be kept inside the Machine and the private key will be with the user
+        - In the machine the public key will be in the mentioned path --> /home/username/ssh/authorized_keys
+        - To generate the key we have two options
+            > One is Puttygen
+            > We can use the cmd -> ssh-keygen -t rsa -b 4096
+        - To connect the Slave using the master we need to give the slave details to the master
+            > In the master Jenkins GUI we need to configure the slaveIP, slaveUsername, SlaveKey
+            > The slave also needs to communicate the data to the master so for the slave also we need to generate a key pair and tell the public key to the master in the  /home/username/ssh/authorized_keys path
+        - To configure  the node follow the below steps
+            > Go to the manage Jenkins in the master and select Nodes 
+            > Click New node
+            > Give a name for the new node
+            > Click the checkbox for permanently make this node as agent if not we can keep it unchecked
+            > We can fill the details
+                # Give the name
+                # Description is optional
+                # Number of executors - 2 (at a time in a machine how many job can run this can be based on the slave hardware resource)
+                # Remote root directly - /home/username/slave
+                # Labels - Dev
+                # Usage
+                    * Use this node as much as possible
+                    * Only build jobs with label expressions matching this node
+                # Launch method
+                    * Launch agent by connecting it to the controller
+                    * Launch agent via ssh 
+                        @ Host -> Slave ip
+                        @ Credentials -> Add Credentials
+                            $ Domain -> Gobal Credentials
+                            $ Kind
+                                % username and password
+                                % Github app
+                                % ssh username with private key
+                                    ^ Scope -> Gobal (Jenkins, nodes, items, all child items,etc..)
+                                    ^ ID -> UbuntuSlave (Reference name to show in Credentials)
+                                    ^ Description -> optional
+                                    ^ username -> slave's username
+                                    ^ private key -> enter directly (pem file)
+                                    ^ save
+                                % secret file 
+                                % secret text
+                                % Certificate
+                        @ Host key verification strategy
+                            $ known hosts file verification strategy
+                            $ Manually provide key verification strategy
+                            $ Manually trust key verification strategy (Use this in our case)
+                            $ Non verifying verification strategy
+                # Availablity
+                    * Keep this agent  Availabe as much as possible
+                    * Bring this agent online according to a schedule
+                    * Bring this agent online when in demand, and take offline when idle
+                # Give save
+        - Now this node will be Availabe in the node option
+        - Now whenever we run a job the Jenkins will run the job in which node there is resource
+        - but when we need to run the job in the specific slave follow the following steps
+            > Now create a Freestyle project
+            > Under the General option
+                # Enable the restrict where this project can be run
+                    * Enable the label of the slave (Dev)
+            > So when we run the job the jobs will also will be runned in the mentioned slave only 
+
+Pipelines in Jenkins:
+=====================
+    -> Types
+        - Scripted 
+        - Declarative
+    -> We will use a Jenkinsfile for defining the Pipelines
+
+Scripted Pipelines Syntax:
+==========================
+node{
+    stage ("Stage name"){
+        cmd
+    }
+    stage ("Stage name"){
+        cmd
+    }
+    stage ("Stage name"){
+        cmd
+    }
+}
+
+Eg:
+node{
+    stage ("Dev Project"){
+        sh "date"
+    }
+    stage ("Test Project"){
+        sh "pwd"
+    }
+    stage ("Prod Project"){
+        sh "uptime"
+    }
+}
+
+Declarative Pipelines Syntax:
+=============================
+1. pipeline {
+    agent any --> (run this job in any Availabe agent)
+    stages {
+        stage ("stage name"){
+            steps {
+                cmd
+            }
+        }
+        stage ("stage name"){
+            steps {
+                cmd
+            }
+        }
+        stage ("stage name"){
+            steps {
+                cmd
+            }
+        }
+    }
+}
+
+2. pipeline {
+    agent {
+        label 'Dev' --> (runs this job in the dev slave agent)
+    }
+    stages {
+        stage ("stage name"){
+            steps {
+                cmd
+            }
+        }
+        stage ("stage name"){
+            steps {
+                cmd
+            }
+        }
+        stage ("stage name"){
+            steps {
+                cmd
+            }
+        }
+    }
+}
+
+agent varibles:
+    -> we can give the following
+        - agent none -> (As of now dont run in any agent)
+        - agent any -> (run this job in any Availabe agent)
+        - agent {label}
+    -> To run one stage in one slave and the other in other slave we can do that using the following code where we can give agent none golbally and we can give the agent in stage vice
+        pipeline {
+            agent none
+            stages {
+                stage ("stage name"){
+                    agent{
+                        label 'Dev'
+                    }
+                    steps {
+                        cmd
+                    }
+                }
+                stage ("stage name"){
+                    agent{
+                        label 'Test'
+                    }
+                    steps {
+                        cmd
+                    }
+                }
+                stage ("stage name"){
+                    agent{
+                        label 'Prod'
+                    }
+                    steps {
+                        cmd
+                    }
+                }
+            }
+        }
+
+Eg:
+pipeline {
+    agent any
+    stages {
+        stage ("Dev Project"){
+            steps {
+                sh "date"
+            }
+        }
+        stage ("Test Project"){
+            steps {
+                sh "pwd"
+            }
+        }
+        stage ("Prod Project"){
+            steps {
+                sh "uptime"
+            }
+        }
+    }
+}
+
+Dashboard for pipeline stages:
+==============================
+    -> Go to the manage Jenkins -> plugins -> Availabe plugins
+    -> Search for stage and select the pipeline: Stage View plugin and install
