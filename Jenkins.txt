@@ -490,3 +490,103 @@ Environment variables:
 
 Parameterized Trigger:
 ======================
+    -> Parameter is also called as input
+    -> Tpes of Parameter
+        - Boolean
+        - Choice
+        - Credentials
+        - File
+        - Multi-line String 
+        - Password 
+        - Run 
+        - String
+    -> We can create the Parameter by the following
+        - Create a Freestyle job
+        - Under the General Click the This project is Parameterized
+            > Click add Parameter
+            > select String
+                # In the Name give the name of the Parameter (Eg. Author)
+                # In the default value (We can keep a default value for this Parameter)
+                # In the Description (Enter the Author Name)
+            > Add a Parameter again
+            >select choice Parameter
+                # In the Name give a name of the Parameter (Eg. Environment)
+                # Under choices enter the choices in one at a line
+                    * DEV 
+                    * PROD 
+                    * TEST 
+                    * QA
+                # In the Description we can give (select the environment in which you are going to build)
+            > Give save
+        - Now if you give build the build will not initate it will show that this build requires Parameters
+        - Now you need to fill the Parameter and then click Build
+
+    -> Pipeline using Parameters
+        - pipeline {
+            agent any
+
+            parameters {
+                string(name: 'Environment' , defaultValue: 'dev' , description: 'Target environment for deployment')
+                choice(name: 'RELEASE_VERSION' , choices: ['1.0', '2.0', '3.0'], description: 'Select the release version')
+                booleanParam(name: 'DEPLOY', defaultValue: true, description: 'Deploy the application')
+            }
+
+            stages{
+                stage ('stage1'){
+                    steps{
+                        echo "Deploying to ${params.Environment} environment"
+                        echo "Selected release version: ${params.RELEASE_VERSION}"
+                        script {
+                            if (params.DEPLOY){
+                                echo "Deploying the application to Production"
+                                // Add deployment steps here
+                            }
+                            else {
+                                echo "Skipping deployment to Production as per user input"
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        - While running the pipeline for the first time it will run the build and when we run the build again only this will ask for the parameters
+
+Credentials:
+============
+    -> Environment variables and Parameterized variables can be public but the Credentials are private which are stored in Jenkins alone
+    -> we can use the Credentials using the with Credentials function
+        - First we should load the Credentials in the Jenkins using the following steps
+        - Go to the manage Jenkins
+        - Select the Credentials --> System --> Golbal Credentials (unrestricted) -> Add Credentials
+            > Kind
+                # username with password (Use this as of now)
+                    $ Scope (Golbal (Jenkins,nodes,items,all child items,etc))
+                    $ username (Ramnath)
+                    $ Password (sensitive password)
+                    $ ID (Test)
+                    $ description
+            > Give create
+                # Github app
+                # SSH username with private key
+                # secret file
+                # secret text
+                # Certificate
+    -> Use cannot see the Credentials in bare eyes and this will be concealed we can only delete the password or change only
+    -> pipeline{
+            agent any
+            stages{
+                stage ('stage1'){
+                    steps {
+                        withCredentials([usernamePassword(credentialsId: 'Test' , usernameVariable: 'user' , passwordVariable: 'pass')]){
+                            echo "Username": ${user}"
+                            echo "Password" ${pass}"
+                            // Use the Credentials in our steps
+                            // For example, you can pass them as environment variables to a shell command
+                            sh "echo 'Hello' | curl -user ${user}:${pass} https://example.com"
+                        }
+                    }
+                }
+            }
+       }
+
