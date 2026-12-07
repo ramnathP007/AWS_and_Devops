@@ -573,20 +573,68 @@ Credentials:
                 # secret text
                 # Certificate
     -> Use cannot see the Credentials in bare eyes and this will be concealed we can only delete the password or change only
+    -> Example 1 -> withCredentials function is a local scope as it only works only in the one stage only
+        -   pipeline{
+                    agent any
+                    stages{
+                        stage ('stage1'){
+                            steps {
+                                withCredentials([usernamePassword(credentialsId: 'Test' , usernameVariable: 'user' , passwordVariable: 'pass')]){
+                                    echo "Username": ${user}"
+                                    echo "Password" ${pass}"
+                                    // Use the Credentials in our steps
+                                    // For example, you can pass them as environment variables to a shell command
+                                    sh "echo 'Hello' | curl -user ${user}:${pass} https://example.com"
+                                }
+                            }
+                        }
+                    }
+            }
+    -> Example 2 -> We can use the Credentials Gobally as we will create the create the data as secret text in the manage jenkins Credentials optional
+        -   pipeline{
+                    agent any
+                    environment{
+                        mydata = credentials('Give your credentials Id here which you have created in the manage jenkins page')
+                    }
+                    stages{
+                        stage ('stage1'){
+                            steps{
+                                echo "Accessing the secret: ${env.mydata}"
+                                // Use the 'mydata' variables to access the credentials within the pipeline steps
+                                // For example, we can use it to authenticate to a service or use it as needed
+                            }
+                        }
+                    }
+            }
+    
+Parallel Jobs:
+==============
+    -> To test the build in multiple machine (Like need to test the build in the Dev and Prod we can use this) we can use the parallel key value
     -> pipeline{
             agent any
             stages{
-                stage ('stage1'){
-                    steps {
-                        withCredentials([usernamePassword(credentialsId: 'Test' , usernameVariable: 'user' , passwordVariable: 'pass')]){
-                            echo "Username": ${user}"
-                            echo "Password" ${pass}"
-                            // Use the Credentials in our steps
-                            // For example, you can pass them as environment variables to a shell command
-                            sh "echo 'Hello' | curl -user ${user}:${pass} https://example.com"
+                stage('Parallel Stages') {
+                    parallel{
+                        stage('stage1'){
+                            steps{
+                                script{
+                                    for (int i = 1; i <10; i++){
+                                        echo "Hello $i"
+                                    }
+                                }
+                            }   
+                        }
+
+                        stage('stage2'){
+                            steps{
+                                script{
+                                    for (int i = 1; i <10; i++){
+                                        echo "World $i"
+                                    }
+                                }
+                            }
                         }
                     }
                 }
             }
-       }
-
+        }
