@@ -638,3 +638,173 @@ Parallel Jobs:
                 }
             }
         }
+
+Setting up an email notification:
+=================================
+    -> To send a email notification when the build pass or fails
+    -> For this we need to create a App password for the Gmail account using the below steps
+        - Go to the Gmail accounts
+        - search for App password
+        - Again login the Gmail
+        - Set a App name (Jenkins)
+        - Click create (you will get a password for the Jenkins app password which we can use in place of our actual mail password)
+    -> For a pipeline project we can set the mail notification using the below steps
+        - Create a pipeline job
+    -> Now install the plugin under the manage jenkins tab (Email extension plugin) --> this will come in suggested plugin
+    -> Go to the Manage Jenkins
+        - Select System
+        - If you scroll down we will see Extended Email notification
+            > SMTP server (smtp.gmail.com)
+            > SMTP port (465)
+            > Select Advanced
+                # Under the credentials create a username (email) and password (App password), ID -> Mail-pass, Description -optional
+                # Enable the SSL (Since we are using 465 (Secured) and not 25 (not Secured))
+        - If you scroll down we will see Email notification        
+            > SMTP server (smtp.gmail.com)
+            > Under Advanced select the following
+                # Use SMTP authentication
+                    $ Username (Email)
+                    $ Password (App password)
+                # Enable SSL
+                # SMTP port (465)
+                # Reply-To-Address ()
+                # Charset (UTF-8)
+            -> Test configuration by sending test email
+                # Test email receipent
+                    $ we can give the test email --> If we click the test configuration near this a test mail will be sent to this mail ID
+        - Give Save 
+    -> Now we need to set the email based on the build status we can use the post command
+        - pipeline{
+            agent any
+            stages{
+                stage ('stage1'){
+                    steps{
+                        echo ""Hello World"
+                    }
+                }
+            }
+            post{
+                success{
+                    emailext body: 'Checkout the pipeline is success, subject: 'Pipeline success', to: 'abc.gmail.com'
+                }
+                failure{
+                    emailext body: 'Checkout the pipeline is failed, subject: 'Pipeline Failed', to: 'abc.gmail.com'
+                }
+            }
+        }
+
+Backups in Jenkins:
+====================
+
+    -> We can take the Backups or upgrade the jenkins by following the below steps
+        - Before upgrading the jenkins we need to take backup of the jenkins by the following way
+            > Types or Ways
+                # Taking the snapshot of the file system (Say if you are working in the EC2 machine take the snapshot of the EC2 machine)
+                # Plugin for backup
+                    * Go to the Availabe plugin in the Manage Jenkins page and search for the thinbackup
+                    * Now we will get a thinbackup options in the Manage Jenkins page
+                    * when we go inside the thinbackup we will have Backup now and Restore option
+                    * Before using the Backup now we need to configure for that go to the systems in the manage jenkins page
+                    * Go to the thin backup configuration option
+                        $ Backup Directory (/var/lib/jenkins/backups)
+                        $ Backup schedule for full Backups
+                        $ Backup schedule for Differential Backups
+                        $ Max number of backup steps
+                        $ Files exclude from backup (Regular expressions)
+                    * Now we can click backup now
+                    * Using restore we can again restore the configuration
+                # Write a shell script that backs up the Jenkins controller
+    -> What are the files we need to take backup
+        - $JENKINS_HOME
+            > Taking whole directory is fine but we can also select specific files (all .xml and the jobs folders)to reduce the backup size
+    -> Now we can upgrade the jenkins
+        - Blue Green server
+            - Blue is the Existing machine and Green is the new machine
+            - Create a Green machine and install the latest version of the jenkins launch this using the snapshot taken from the Blue machine so that all the configuration are present in this or we can manually take the backup and restore it in the new Jenkins version machine
+            - Now we can remove the Blue machine and use the Green machine
+
+Shared Libraries in Jenkins:
+=============================
+    -> This is used for code reuseablity 
+    -> For differennt languages we have differennt reuseablity methods
+        - Python --> Function 
+        - Terraform --> Modules
+        - Ansibles --> Roles 
+        - Jenkins --> Shared Libraries
+
+    -> We can follow the below steps
+        - In the Github create a new repositories
+        - Under the repo create a folder named /vars and under this we can keep the files in .groovy extension to use this code golbally accross the Jenkins for eg we have a file helloWorld.groovy
+            > Under the groovy we can write the code
+                def call(){
+                    sh "echo Hello World"
+                }
+        - Now we need configure this Github URL in the Jenkins by following the below steps
+            > Go to Manage Jenkins/System
+            > Under the Gobal Trusted Pipeline Libraries
+                # Give add
+                # Give a name for the Library (YT-Shared-lib)
+                # default version (master)
+                # Retrieval method
+                    $ Select Modern SCM
+                    $ Source code Management (Git)
+                    $ Project Repository (Give the Repository url)
+                    $ Credentials (If public then it is not required)
+                # Give save
+        - Using the Shared Libraries in pipeline
+            @Library('Library name ie YT-Shared-lib')_
+            pipeline{
+                agent any
+                stages{
+                    stage ('Dev'){
+                        steps {
+                            helloWorld()
+                        }
+                        
+                    }
+                }
+            }
+
+        - Eg 2
+            > InputData.groovy
+                def call(String name, String dayOfWeek){
+                    sh "echo hello ${name}. Today is ${dayOfWeek}"
+                }
+            >   @Library('InputData.groovy')_
+                pipeline{
+                agent any
+                stages{
+                    stage('test'){
+                        steps{
+                            helloWorld()
+                        }
+                    }
+                stage('Pass Inputs'){
+                        steps{
+                            InputData("ramnath", "Wednesday")
+                        }
+                    }
+                }
+            }
+
+
+Resetting the Jenkins password:
+    -> First login the jenkins installed machine through terminal
+    -> Stop the jenkins process using systemctl stop jenkins cmd
+    -> inside the $JENKINS_HOME dir ie /var/lib/jenkins
+    -> open the config.xml change the useSecurity from true to false
+    -> again start the jenkins process using systemctl start jenkins
+    -> Now we can access the url and now it will not ask for the username and password
+    -> Now go to the manage Jenkins/security/
+        - Under the security Realm select the Jenkins's own database
+        - Ensure the allow users to sign up unchecked
+        - save 
+    -> Now go to the Manage jenkins/users
+        - Select the user and go to the security option
+        - Here we can manually change the password of the user and click save
+    -> Repeat the same step to make true of the use security
+
+
+
+BlueOcean plugin:
+    -> This is a free plugin for the better UI for Jenkins
